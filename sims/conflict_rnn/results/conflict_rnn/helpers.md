@@ -4,7 +4,7 @@ The helper functions of the notebook, which run first (see the `After` of the ot
 
 ```Goal
 resDir := notebook.Dir()                                   // the directory of the notebook, for the plots
-plot.SetSaveScale(2) // bigger text and lines in the saved plots, which are shrunk in publications
+plot.SaveScale = 2 // bigger text and lines in the saved plots, which are shrunk in publications
 # jobsDir := join(pwd(), "jobs") // the results of the jobs
 
 // runs returns the values of the given stat (without its Test_ prefix)

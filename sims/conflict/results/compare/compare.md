@@ -10,7 +10,7 @@ The stats are those of the final test of each run (10 runs per job). The data of
 
 ```Goal
 resDir := notebook.Dir() // the directory of the notebook, for the plots
-plot.SetSaveScale(2) // bigger text and lines in the saved plots, which are shrunk in publications
+plot.SaveScale = 2 // bigger text and lines in the saved plots, which are shrunk in publications
 
 // the bundles of the notebooks of the sims, whose data are loaded into
 // tensorfs, in the directories named for them

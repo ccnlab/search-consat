@@ -1,0 +1,108 @@
++++
+Title = "Results"
+After = ["helpers", "fetch"]
++++
+
+# conflict_rnn results
+
+The recurrent backprop network, trained only on consistent inputs, and tested with inputs from two groups, so that the choice of a group should be in proportion to the evidence for it: e.g., 4 of 6 slots for the majority group should give a choice of it 67% of the time (probability matching). See the search docs in `search.go` and the README of the sim.
+
+The stats are those of the final test of each run (10 runs per job), from the `Test_` columns of the `train_run` results:
+
+* `In83`, `In67`, `In50`, `In33`, `In17`: the probability of choosing an input group with that expected probability, among the trials with a choice of one of the input groups (leaving out blends and intrusions).
+* `Intrusion`: the proportion of trials whose output is a group that is not in the inputs: a corrupted output. `Blend`: the proportion of trials with no clear choice between the two input groups.
+* `MinorPrevMinor`, `MinorPrevMajor`: the probability of choosing the minority group on unequal conflict trials, after a minority or a majority choice on the previous trial. Equal values mean that the choice does not depend on the previous trial; a higher `MinorPrevMinor` is perseveration.
+* `Consist`, `TieConsist`: the consistency of the choice for the same item across its 20 repetitions in a test (1 = always the same choice), for all of the conflict items, and for the tied ones (about .59 = a coin flip).
+
+The data are in the tensorfs directory of the notebook: the sets of jobs in `sets/<name>` and their results in `jobs/<job>/train_run` (from `fetch.md`, or the saved `data` directory), and those of each plot in a directory named for it, with a directory for each line of the plot, which has the values of each run (`Runs`, a row per point), and their `Mean` and standard error (`SEM`). The helper functions are in `helpers.md`, and the plots are saved in this directory as `conflict_rnn_*.png`.
+
+## Choice curves
+
+The choice curves of four conditions, against probability matching (dashed). Without test noise or carryover (`Decay` 1), the network is a strict majority detector. Carryover (`Decay` .5) and test noise (`TestNoise` 3 in both hidden layers, or 8 in `Hidden1` only) make it graded.
+
+```Goal
+jobs, labels := # get("sets/choice/Jobs") #, # get("sets/choice/Label") #
+##
+mkdir choice
+cd choice
+Target := [0.17, 0.33, 0.5, 0.67, 0.83]
+##
+pltChoice := newPlot("Choice curves", "Expected probability", "P(choice | input group)")
+pltChoice.Style.Legend.Position.Left = true
+dashed(pltChoice, Target, Target, "matching")
+##
+for i, j := range jobs {
+	line(pltChoice, Target, curve(j), string(labels[i]))
+}
+##
+savePlot(pltChoice, "choice")
+```
+
+## Carryover: grading by perseveration
+
+`Decay` sets how much of the previous trial's activity decays before the next trial (1 = none carries over). Between .5 and .65, the choice is most graded (`In67` about .82), but the minority group is chosen mostly after a minority choice (`MinorPrevMinor`), not after a majority one (`MinorPrevMajor`): the network repeats its previous choice. Stronger carryover (below .5) is less graded, but not perseverative.
+
+```Goal
+jobs, decay := # get("sets/decay/Jobs") #, # get("sets/decay/Decay") #
+##
+mkdir decay
+cd decay
+##
+pltDecay := newPlot("Carryover (Decay)", "Decay", "Probability")
+pltDecay.Style.Legend.Position.YOffs.Dp(150)
+for _, st := range []string{"In67", "MinorPrevMinor", "MinorPrevMajor", "Intrusion"} {
+	line(pltDecay, decay, runs(jobs, st), st)
+}
+savePlot(pltDecay, "decay")
+```
+
+## Test noise: grading at the cost of intrusions
+
+`TestNoise` is Gaussian noise added to the net input of the hidden layers on every cycle of settling, in testing only (`Decay` 1). It grades the choice without perseveration, but each level of noise that does so also corrupts the output (intrusions). In `Hidden1` only, with `Hidden2` to clean it up, it takes about twice the noise for the same `In67`, with about half the intrusions; in `Hidden2` only, next to the output, it is worse.
+
+```Goal
+##
+mkdir noise
+cd noise
+##
+pltNoise := newPlot("Test noise", "TestNoise", "Probability")
+pltNoise.Style.Legend.Position.YOffs.Dp(150)
+for _, set := range []string{"noise_all", "noise_h1"} {
+	jobs, noise := # get("../sets/" + set + "/Jobs") #, # get("../sets/" + set + "/TestNoise") #
+	line(pltNoise, noise, runs(jobs, "In67"), "In67 "+set)
+	line(pltNoise, noise, runs(jobs, "Intrusion"), "Intrusion "+set)
+}
+savePlot(pltNoise, "noise")
+```
+
+The tradeoff between the grading of the choice (`In67`, with matching at .67, dashed) and the intrusions, across the levels of test noise (each point is a level of noise, from 0 at the top left):
+
+```Goal
+##
+mkdir tradeoff
+cd tradeoff
+##
+pltTrade := newPlot("Grading vs. intrusions (test noise)", "Intrusion", "In67")
+for _, set := range []string{"noise_all", "noise_h1", "noise_h2"} {
+	tradeoff(pltTrade, # get("../sets/" + set + "/Jobs") #, set)
+}
+hline(pltTrade, 0.67)
+savePlot(pltTrade, "tradeoff")
+```
+
+## History dependence
+
+The probability of a minority choice after a minority or a majority choice on the previous trial. Carryover makes the choice depend on the previous one (perseveration); test noise does not.
+
+```Goal
+jobs, labels := # get("sets/history/Jobs") #, # get("sets/history/Label") #
+##
+mkdir history
+cd history
+##
+pltHist := newPlot("History dependence", "", "P(minority choice)")
+pltHist.NominalX(tensor.AsStringSlice(labels)...)
+bars(pltHist, runs(jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
+bars(pltHist, runs(jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
+savePlot(pltHist, "history")
+```

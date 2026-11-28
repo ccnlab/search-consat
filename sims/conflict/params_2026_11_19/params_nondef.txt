@@ -1,0 +1,62 @@
+////////  Layer: Input
+  Inhib    {
+    ActAvg { AdaptMax: 0.05 [0.01] }
+    Layer  { Gi: 0.95 [1,1.1,0.75,0.9] }
+    Pool   { Gi: 0.95 [1,1.1,0.75,0.9] }
+  }
+////////  Layer: Output
+  Inhib    {
+    ActAvg { AdaptMax: 0.05 [0.01] }
+  }
+  ////////  Path: Hidden1ToOutput
+    SWts      {
+      Adapt { LRate: 0.0001 [0.1,0.01,0.001,0.0002] }
+    }
+    Learn     {
+      LRate { Base: 0.005 [0.04,0.1,0.2] }
+    }
+  ////////  Path: OutputToOutput
+    SWts      {
+      Adapt { LRate: 0.0001 [0.1,0.01,0.001,0.0002] }
+    }
+    Learn     {
+      LRate { Base: 0.005 [0.04,0.1,0.2] }
+    }
+////////  Layer: Encoder1
+  Inhib    {
+    ActAvg { Offset: 0.05 [0], AdaptMax: 0.05 [0.01] }
+    Layer  { Gi: 1.05 [1,1.1,0.75,0.9] }
+    Pool   { Gi: 1.05 [1,1.1,0.75,0.9] }
+  }
+  ////////  Path: InputToEncoder1
+    SWts      {
+      Adapt { LRate: 0.0001 [0.1,0.01,0.001,0.0002] }
+    }
+    Learn     {
+      LRate { Base: 0.005 [0.04,0.1,0.2] }
+    }
+  ////////  Path: Hidden1ToEncoder1
+    SWts      {
+      Adapt { LRate: 0.0001 [0.1,0.01,0.001,0.0002] }
+    }
+    Learn     {
+      LRate { Base: 0.005 [0.04,0.1,0.2] }
+    }
+////////  Layer: Hidden1
+  Inhib    {
+    ActAvg { Offset: 0.05 [0], AdaptMax: 0.05 [0.01] }
+  }
+  ////////  Path: Encoder1ToHidden1
+    SWts      {
+      Adapt { LRate: 0.0001 [0.1,0.01,0.001,0.0002] }
+    }
+    Learn     {
+      LRate { Base: 0.005 [0.04,0.1,0.2] }
+    }
+  ////////  Path: OutputToHidden1
+    SWts      {
+      Adapt { LRate: 0.0001 [0.1,0.01,0.001,0.0002] }
+    }
+    Learn     {
+      LRate { Base: 0.005 [0.04,0.1,0.2] }
+    }

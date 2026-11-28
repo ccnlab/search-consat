@@ -1,0 +1,4 @@
+          Input	          Input	Nominal:   0.05	Pool.Gi:      0.95
+         Output	         Target	Nominal:   0.20	Layer.Gi:     1.10
+       Encoder1	          Super	Nominal:   0.03	Layer.Gi:     1.05	Pool.Gi:      1.05
+        Hidden1	          Super	Nominal:   0.03	Layer.Gi:     1.10

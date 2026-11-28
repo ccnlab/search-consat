@@ -1,0 +1,5 @@
+$Jobs	$Label
+ore00041	base
+ore00028	TestDropout .5
+ore00047	TestDropout .8
+ore00049	TestDropout .9

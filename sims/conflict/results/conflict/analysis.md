@@ -21,21 +21,23 @@ The data are in the tensorfs directory of the notebook: the sets of jobs in `set
 The choice curves with synaptic failure (`PFail`) from .2 to .4, against probability matching (dashed). At `PFail` .4, the choice matches the evidence for the 4:2 conflicts (`In67` .67), and is sharper than matching for the 5:1 conflicts (`In83` .97). With less synaptic failure, it is flatter than matching (`In67` .58 at .2).
 
 ```Goal
-jobs, labels := # get("sets/pfail/Jobs") #, # get("sets/pfail/Label") #
+jobs, labels := # get("sets/pfail/Jobs"), get("sets/pfail/Label") #
 ##
 mkdir choice
 cd choice
 Target := [0.17, 0.33, 0.5, 0.67, 0.83]
 ##
-pltChoice := newPlot("Choice curves", "Expected probability", "P(choice | input group)")
-pltChoice.Style.Legend.Position.Left = true
-dashed(pltChoice, Target, Target, "matching")
+pltChoice := lab.NewPlot(b).SetTitle("Choice curves").SetXLabel("Expected probability").SetYLabel("P(choice | input group)").SetLegendLeft(true)
+plots.NewLine(pltChoice, plot.Data{plot.X: Target, plot.Y: Target}).AddLegend("matching").Styler(func(s *plot.Style) {
+	s.Line.Color = plot.Gray
+	s.Line.Dashes = plot.Dashed
+})
 ##
 for i, j := range jobs {
 	line(pltChoice, Target, curve(j), string(labels[i]))
 }
 ##
-savePlot(pltChoice, "choice")
+errors.Log(pltChoice.SaveImage(filepath.Join(resDir, "conflict_choice.png")))
 ```
 
 ## Synaptic failure
@@ -43,17 +45,17 @@ savePlot(pltChoice, "choice")
 More synaptic failure makes the choice follow the evidence more (`In67` from .58 to .67) and more consistent across the repetitions of the same item (`Consist`), with fewer intrusions (from .24 to .13) and slightly more blends.
 
 ```Goal
-jobs, pfail := # get("sets/pfail/Jobs") #, # get("sets/pfail/PFail") #
+jobs, pfail := # get("sets/pfail/Jobs"), get("sets/pfail/PFail") #
 ##
 mkdir pfail
 cd pfail
 ##
-pltPF := newPlot("Synaptic failure", "PFail", "Probability")
+pltPF := lab.NewPlot(b).SetTitle("Synaptic failure").SetXLabel("PFail").SetYLabel("Probability")
 pltPF.Style.Legend.Position.YOffs.Dp(200)
 for _, st := range []string{"In67", "Consist", "Intrusion", "Blend"} {
 	line(pltPF, pfail, runs(jobs, st), st)
 }
-savePlot(pltPF, "pfail")
+errors.Log(pltPF.SaveImage(filepath.Join(resDir, "conflict_pfail.png")))
 ```
 
 ## History dependence
@@ -61,16 +63,16 @@ savePlot(pltPF, "pfail")
 The probability of a minority choice after a minority or a majority choice on the previous trial: the activity that carries over from the previous trial makes the network repeat a minority choice.
 
 ```Goal
-jobs, labels := # get("sets/pfail/Jobs") #, # get("sets/pfail/Label") #
+jobs, labels := # get("sets/pfail/Jobs"), get("sets/pfail/Label") #
 ##
 mkdir history
 cd history
 ##
-pltHist := newPlot("History dependence", "", "P(minority choice)")
+pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)")
 pltHist.NominalX(tensor.AsStringSlice(labels)...)
 bars(pltHist, runs(jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
 bars(pltHist, runs(jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
-savePlot(pltHist, "history")
+errors.Log(pltHist.SaveImage(filepath.Join(resDir, "conflict_history.png")))
 ```
 
 ## Competition during settling
@@ -78,22 +80,20 @@ savePlot(pltHist, "history")
 The number of lead changes between the two input groups during settling, and the cycle at which the network commits, for minority and majority choices: minority choices come from more lead changes and later commitment.
 
 ```Goal
-jobs, labels := # get("sets/pfail/Jobs") #, # get("sets/pfail/Label") #
+jobs, labels := # get("sets/pfail/Jobs"), get("sets/pfail/Label") #
 ##
 mkdir compete
 cd compete
 ##
-pltSwap := newPlot("Lead changes", "", "LeadSwaps")
-pltSwap.Style.Legend.Position.Left = true
+pltSwap := lab.NewPlot(b).SetTitle("Lead changes").SetYLabel("LeadSwaps").SetLegendLeft(true)
 pltSwap.NominalX(tensor.AsStringSlice(labels)...)
 bars(pltSwap, runs(jobs, "LeadSwapsMinor"), "minority choice", -0.2)
 bars(pltSwap, runs(jobs, "LeadSwapsMajor"), "majority choice", 0.2)
-savePlot(pltSwap, "leadswaps")
+errors.Log(pltSwap.SaveImage(filepath.Join(resDir, "conflict_leadswaps.png")))
 
-pltCommit := newPlot("Commitment", "", "CommitCyc")
-pltCommit.Style.Legend.Position.Left = true
+pltCommit := lab.NewPlot(b).SetTitle("Commitment").SetYLabel("CommitCyc").SetLegendLeft(true)
 pltCommit.NominalX(tensor.AsStringSlice(labels)...)
 bars(pltCommit, runs(jobs, "CommitCycMinor"), "minority choice", -0.2)
 bars(pltCommit, runs(jobs, "CommitCycMajor"), "majority choice", 0.2)
-savePlot(pltCommit, "commit")
+errors.Log(pltCommit.SaveImage(filepath.Join(resDir, "conflict_commit.png")))
 ```

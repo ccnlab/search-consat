@@ -9,7 +9,7 @@ These plots compare the three models of the conflict task: the spiking axon mode
 The stats are those of the final test of each run (10 runs per job). The data of each sim are in the tensorfs directory named for its notebook, and those of each plot in a directory named for it. The plots are saved in this directory as `compare_*.png`.
 
 ```Goal
-resDir := # notebook.Dir() # // the directory of the notebook, for the plots
+resDir := notebook.Dir() // the directory of the notebook, for the plots
 
 // the bundles of the notebooks of the sims, whose data are loaded into
 // tensorfs, in the directories named for them
@@ -54,7 +54,7 @@ func meanSEM(y tensor.Tensor, name string) {
 	pushd {name}
 	set("Runs", y)
 	Mean := y.mean(1)
-	SEM := y.std(1) / sqrt(y.count(1))
+	SEM := y.sem(1)
 	popd
 	##
 }
@@ -64,18 +64,9 @@ func meanSEM(y tensor.Tensor, name string) {
 // label, whose data are in the directory with that name (see meanSEM).
 func line(plt *plot.Plot, x, y tensor.Tensor, label string) {
 	meanSEM(y, label)
-	m, se := # get(label + "/Mean") #, # get(label + "/SEM") #
-	clr := colors.Uniform(colors.Spaced(len(plt.Legend.Entries)))
-	ln := plots.NewLine(plt, plot.Data{plot.X: x, plot.Y: m}).Styler(func(s *plot.Style) {
-		s.Line.Color = clr
-		s.Point.On = plot.On
-		s.Point.Color = clr
-		s.Point.Fill = clr
-	})
-	plots.NewYErrorBars(plt, plot.Data{plot.X: x, plot.Y: m, plot.High: se}).Styler(func(s *plot.Style) {
-		s.Line.Color = clr
-	})
-	plt.Legend.Add(label, ln)
+	m, se := # get(label + "/Mean"), get(label + "/SEM") #
+	plots.NewPointLine(plt, plot.Data{plot.X: x, plot.Y: m}).AddLegend(label)
+	plots.NewYErrorBars(plt, plot.Data{plot.X: x, plot.Y: m, plot.High: se})
 }
 
 // tradeoff adds a line of the mean In67 against the mean Intrusion of the
@@ -83,16 +74,10 @@ func line(plt *plot.Plot, x, y tensor.Tensor, label string) {
 func tradeoff(plt *plot.Plot, jobs tensor.Tensor, label string) {
 	meanSEM(runs(jobs, "Intrusion"), label+"/Intrusion")
 	meanSEM(runs(jobs, "In67"), label+"/In67")
-	intr, in67 := # get(label + "/Intrusion/Mean") #, # get(label + "/In67/Mean") #
-	clr := colors.Uniform(colors.Spaced(len(plt.Legend.Entries)))
-	ln := plots.NewLine(plt, plot.Data{plot.X: intr, plot.Y: in67}).Styler(func(s *plot.Style) {
-		s.Line.Color = clr
+	intr, in67 := # get(label + "/Intrusion/Mean"), get(label + "/In67/Mean") #
+	plots.NewPointLine(plt, plot.Data{plot.X: intr, plot.Y: in67}).AddLegend(label).Styler(func(s *plot.Style) {
 		s.Line.NegativeX = plot.On // intrusions can go down
-		s.Point.On = plot.On
-		s.Point.Color = clr
-		s.Point.Fill = clr
 	})
-	plt.Legend.Add(label, ln)
 }
 
 // bars adds bars of the mean of y (a row per bar, with the runs in the
@@ -100,47 +85,11 @@ func tradeoff(plt *plot.Plot, jobs tensor.Tensor, label string) {
 // category, labeled with the given label (see meanSEM).
 func bars(plt *plot.Plot, y tensor.Tensor, label string, offset float64) {
 	meanSEM(y, label)
-	m, se := # get(label + "/Mean") #, # get(label + "/SEM") #
-	clr := colors.Uniform(colors.Spaced(len(plt.Legend.Entries)))
-	bc := plots.NewBar(plt, plot.Data{plot.Y: m, plot.High: se}).Styler(func(s *plot.Style) {
+	m, se := # get(label + "/Mean"), get(label + "/SEM") #
+	plots.NewBar(plt, plot.Data{plot.Y: m, plot.High: se}).AddLegend(label).Styler(func(s *plot.Style) {
 		s.Width.Width = 0.4
 		s.Width.Offset = offset
-		s.Line.Fill = clr
 	})
-	plt.Legend.Add(label, bc)
-}
-
-// dashed adds a dashed reference line of y against x, labeled with the
-// given label.
-func dashed(plt *plot.Plot, x, y tensor.Tensor, label string) {
-	ln := plots.NewLine(plt, plot.Data{plot.X: x, plot.Y: y}).Styler(func(s *plot.Style) {
-		s.Line.Color = colors.Uniform(colors.Gray)
-		s.Line.Dashes = []float32{6, 3}
-	})
-	plt.Legend.Add(label, ln)
-}
-
-// hline adds a dashed horizontal reference line at y.
-func hline(plt *plot.Plot, y float64) {
-	plots.NewHLine(plt, y).Styler(func(s *plot.Style) {
-		s.Line.Dashes = []float32{6, 3}
-	})
-}
-
-// newPlot returns a new plot with the given title and axis labels.
-func newPlot(title, xlabel, ylabel string) *plot.Plot {
-	plt := lab.NewPlot(b)
-	plt.Style.Title = title
-	plt.Style.XAxis.Label = xlabel
-	plt.Style.YAxisLabel = ylabel
-	return plt
-}
-
-// savePlot saves the plot as compare_<name>.png in the directory of the
-// notebook, at a fixed size (the plot widget has not been sized yet).
-func savePlot(plt *plot.Plot, name string) {
-	plt.SetSize(image.Point{1200, 900})
-	errors.Log(plt.SaveImage(# string(join(resDir, "compare_" + name + ".png")) #))
 }
 ```
 
@@ -153,13 +102,13 @@ The backprop networks grade their choice toward matching (`In67` .67, dashed) on
 mkdir tradeoff
 cd tradeoff
 ##
-pltTrade := newPlot("Grading vs. intrusions", "Intrusion", "In67")
+pltTrade := lab.NewPlot(b).SetTitle("Grading vs. intrusions").SetXLabel("Intrusion").SetYLabel("In67")
 tradeoff(pltTrade, jobsOf("conflict", "pfail"), "axon PFail")
 tradeoff(pltTrade, jobsOf("conflict_ff", "dropout"), "ff TestDropout")
 tradeoff(pltTrade, jobsOf("conflict_rnn", "noise_all"), "rnn TestNoise")
 tradeoff(pltTrade, jobsOf("conflict_rnn", "noise_h1"), "rnn TestNoise Hidden1")
-hline(pltTrade, 0.67)
-savePlot(pltTrade, "tradeoff")
+plots.NewHLine(pltTrade, 0.67).Styler(func(s *plot.Style) { s.Line.Dashes = plot.Dashed })
+errors.Log(pltTrade.SaveImage(filepath.Join(resDir, "compare_tradeoff.png")))
 ```
 
 ## Choice curves
@@ -174,16 +123,18 @@ Target := [0.17, 0.33, 0.5, 0.67, 0.83]
 Jobs := ["conflict/jobs/ore00042", "conflict_ff/jobs/ore00049", "conflict_rnn/jobs/ore00110"]
 Label := ["axon PFail .4", "ff TestDropout .9", "rnn TestNoise 8 Hidden1"]
 ##
-pltChoice := newPlot("Choice curves", "Expected probability", "P(choice | input group)")
-pltChoice.Style.Legend.Position.Left = true
-dashed(pltChoice, Target, Target, "matching")
+pltChoice := lab.NewPlot(b).SetTitle("Choice curves").SetXLabel("Expected probability").SetYLabel("P(choice | input group)").SetLegendLeft(true)
+plots.NewLine(pltChoice, plot.Data{plot.X: Target, plot.Y: Target}).AddLegend("matching").Styler(func(s *plot.Style) {
+	s.Line.Color = plot.Gray
+	s.Line.Dashes = plot.Dashed
+})
 ##
 for i, j := range Jobs {
 	intr := float64(mean(runs(j, "Intrusion")))
 	line(pltChoice, Target, curve(j), fmt.Sprintf("%s (%.0f%% intrusions)", string(Label[i]), 100*intr))
 }
 ##
-savePlot(pltChoice, "choice")
+errors.Log(pltChoice.SaveImage(filepath.Join(resDir, "compare_choice.png")))
 ```
 
 ## History dependence
@@ -197,9 +148,9 @@ cd history
 Jobs := ["conflict/jobs/ore00042", "conflict_rnn/jobs/ore00004", "conflict_rnn/jobs/ore00110", "conflict_ff/jobs/ore00049"]
 Label := ["axon PFail .4", "rnn Decay .5", "rnn TestNoise 8 H1", "ff TestDropout .9"]
 ##
-pltHist := newPlot("History dependence", "", "P(minority choice)")
+pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)")
 pltHist.NominalX(tensor.AsStringSlice(Label)...)
 bars(pltHist, runs(Jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
 bars(pltHist, runs(Jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
-savePlot(pltHist, "history")
+errors.Log(pltHist.SaveImage(filepath.Join(resDir, "compare_history.png")))
 ```

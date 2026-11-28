@@ -21,21 +21,23 @@ The data are in the tensorfs directory of the notebook: the sets of jobs in `set
 The choice curves of four conditions, against probability matching (dashed). Without test noise or carryover (`Decay` 1), the network is a strict majority detector. Carryover (`Decay` .5) and test noise (`TestNoise` 3 in both hidden layers, or 8 in `Hidden1` only) make it graded.
 
 ```Goal
-jobs, labels := # get("sets/choice/Jobs") #, # get("sets/choice/Label") #
+jobs, labels := # get("sets/choice/Jobs"), get("sets/choice/Label") #
 ##
 mkdir choice
 cd choice
 Target := [0.17, 0.33, 0.5, 0.67, 0.83]
 ##
-pltChoice := newPlot("Choice curves", "Expected probability", "P(choice | input group)")
-pltChoice.Style.Legend.Position.Left = true
-dashed(pltChoice, Target, Target, "matching")
+pltChoice := lab.NewPlot(b).SetTitle("Choice curves").SetXLabel("Expected probability").SetYLabel("P(choice | input group)").SetLegendLeft(true)
+plots.NewLine(pltChoice, plot.Data{plot.X: Target, plot.Y: Target}).AddLegend("matching").Styler(func(s *plot.Style) {
+	s.Line.Color = plot.Gray
+	s.Line.Dashes = plot.Dashed
+})
 ##
 for i, j := range jobs {
 	line(pltChoice, Target, curve(j), string(labels[i]))
 }
 ##
-savePlot(pltChoice, "choice")
+errors.Log(pltChoice.SaveImage(filepath.Join(resDir, "conflict_rnn_choice.png")))
 ```
 
 ## Carryover: grading by perseveration
@@ -43,17 +45,17 @@ savePlot(pltChoice, "choice")
 `Decay` sets how much of the previous trial's activity decays before the next trial (1 = none carries over). Between .5 and .65, the choice is most graded (`In67` about .82), but the minority group is chosen mostly after a minority choice (`MinorPrevMinor`), not after a majority one (`MinorPrevMajor`): the network repeats its previous choice. Stronger carryover (below .5) is less graded, but not perseverative.
 
 ```Goal
-jobs, decay := # get("sets/decay/Jobs") #, # get("sets/decay/Decay") #
+jobs, decay := # get("sets/decay/Jobs"), get("sets/decay/Decay") #
 ##
 mkdir decay
 cd decay
 ##
-pltDecay := newPlot("Carryover (Decay)", "Decay", "Probability")
+pltDecay := lab.NewPlot(b).SetTitle("Carryover (Decay)").SetXLabel("Decay").SetYLabel("Probability")
 pltDecay.Style.Legend.Position.YOffs.Dp(150)
 for _, st := range []string{"In67", "MinorPrevMinor", "MinorPrevMajor", "Intrusion"} {
 	line(pltDecay, decay, runs(jobs, st), st)
 }
-savePlot(pltDecay, "decay")
+errors.Log(pltDecay.SaveImage(filepath.Join(resDir, "conflict_rnn_decay.png")))
 ```
 
 ## Test noise: grading at the cost of intrusions
@@ -65,14 +67,14 @@ savePlot(pltDecay, "decay")
 mkdir noise
 cd noise
 ##
-pltNoise := newPlot("Test noise", "TestNoise", "Probability")
+pltNoise := lab.NewPlot(b).SetTitle("Test noise").SetXLabel("TestNoise").SetYLabel("Probability")
 pltNoise.Style.Legend.Position.YOffs.Dp(150)
 for _, set := range []string{"noise_all", "noise_h1"} {
-	jobs, noise := # get("../sets/" + set + "/Jobs") #, # get("../sets/" + set + "/TestNoise") #
+	jobs, noise := # get("../sets/" + set + "/Jobs"), get("../sets/" + set + "/TestNoise") #
 	line(pltNoise, noise, runs(jobs, "In67"), "In67 "+set)
 	line(pltNoise, noise, runs(jobs, "Intrusion"), "Intrusion "+set)
 }
-savePlot(pltNoise, "noise")
+errors.Log(pltNoise.SaveImage(filepath.Join(resDir, "conflict_rnn_noise.png")))
 ```
 
 The tradeoff between the grading of the choice (`In67`, with matching at .67, dashed) and the intrusions, across the levels of test noise (each point is a level of noise, from 0 at the top left):
@@ -82,12 +84,12 @@ The tradeoff between the grading of the choice (`In67`, with matching at .67, da
 mkdir tradeoff
 cd tradeoff
 ##
-pltTrade := newPlot("Grading vs. intrusions (test noise)", "Intrusion", "In67")
+pltTrade := lab.NewPlot(b).SetTitle("Grading vs. intrusions (test noise)").SetXLabel("Intrusion").SetYLabel("In67")
 for _, set := range []string{"noise_all", "noise_h1", "noise_h2"} {
 	tradeoff(pltTrade, # get("../sets/" + set + "/Jobs") #, set)
 }
-hline(pltTrade, 0.67)
-savePlot(pltTrade, "tradeoff")
+plots.NewHLine(pltTrade, 0.67).Styler(func(s *plot.Style) { s.Line.Dashes = plot.Dashed })
+errors.Log(pltTrade.SaveImage(filepath.Join(resDir, "conflict_rnn_tradeoff.png")))
 ```
 
 ## History dependence
@@ -95,14 +97,14 @@ savePlot(pltTrade, "tradeoff")
 The probability of a minority choice after a minority or a majority choice on the previous trial. Carryover makes the choice depend on the previous one (perseveration); test noise does not.
 
 ```Goal
-jobs, labels := # get("sets/history/Jobs") #, # get("sets/history/Label") #
+jobs, labels := # get("sets/history/Jobs"), get("sets/history/Label") #
 ##
 mkdir history
 cd history
 ##
-pltHist := newPlot("History dependence", "", "P(minority choice)")
+pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)")
 pltHist.NominalX(tensor.AsStringSlice(labels)...)
 bars(pltHist, runs(jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
 bars(pltHist, runs(jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
-savePlot(pltHist, "history")
+errors.Log(pltHist.SaveImage(filepath.Join(resDir, "conflict_rnn_history.png")))
 ```

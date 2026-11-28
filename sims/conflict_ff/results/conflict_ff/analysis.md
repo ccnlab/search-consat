@@ -21,21 +21,23 @@ The data are in the tensorfs directory of the notebook: the sets of jobs in `set
 The choice curves of the base network and of test dropout, against probability matching (dashed). The base network is a strict majority detector; test dropout grades the choice only at high levels (.8 to .9).
 
 ```Goal
-jobs, labels := # get("sets/choice/Jobs") #, # get("sets/choice/Label") #
+jobs, labels := # get("sets/choice/Jobs"), get("sets/choice/Label") #
 ##
 mkdir choice
 cd choice
 Target := [0.17, 0.33, 0.5, 0.67, 0.83]
 ##
-pltChoice := newPlot("Choice curves", "Expected probability", "P(choice | input group)")
-pltChoice.Style.Legend.Position.Left = true
-dashed(pltChoice, Target, Target, "matching")
+pltChoice := lab.NewPlot(b).SetTitle("Choice curves").SetXLabel("Expected probability").SetYLabel("P(choice | input group)").SetLegendLeft(true)
+plots.NewLine(pltChoice, plot.Data{plot.X: Target, plot.Y: Target}).AddLegend("matching").Styler(func(s *plot.Style) {
+	s.Line.Color = plot.Gray
+	s.Line.Dashes = plot.Dashed
+})
 ##
 for i, j := range jobs {
 	line(pltChoice, Target, curve(j), string(labels[i]))
 }
 ##
-savePlot(pltChoice, "choice")
+errors.Log(pltChoice.SaveImage(filepath.Join(resDir, "conflict_ff_choice.png")))
 ```
 
 ## Test dropout: grading at the cost of intrusions
@@ -43,18 +45,17 @@ savePlot(pltChoice, "choice")
 Across the levels of test dropout, the choice becomes graded (`In67` toward .67) only as the output is corrupted (`Intrusion`) and the network fails on the consistent items (`P100`, the probability of choosing the group of a consistent input). `Consist` shows that the choice for the same item varies across its repetitions.
 
 ```Goal
-jobs, dropout := # get("sets/dropout/Jobs") #, # get("sets/dropout/TestDropout") #
+jobs, dropout := # get("sets/dropout/Jobs"), get("sets/dropout/TestDropout") #
 ##
 mkdir dropout
 cd dropout
 ##
-pltDrop := newPlot("Test dropout", "TestDropout", "Probability")
-pltDrop.Style.Legend.Position.Left = true
+pltDrop := lab.NewPlot(b).SetTitle("Test dropout").SetXLabel("TestDropout").SetYLabel("Probability").SetLegendLeft(true)
 pltDrop.Style.Legend.Position.YOffs.Dp(250)
 for _, st := range []string{"In67", "P100", "Consist", "Intrusion"} {
 	line(pltDrop, dropout, runs(jobs, st), st)
 }
-savePlot(pltDrop, "dropout")
+errors.Log(pltDrop.SaveImage(filepath.Join(resDir, "conflict_ff_dropout.png")))
 ```
 
 The tradeoff between the grading of the choice (`In67`, with matching at .67, dashed) and the intrusions: across the levels of test dropout, and across hidden layer sizes with test dropout .8 (15, the base size, down to 5 units). Smaller hidden layers move the network along the same curve.
@@ -64,11 +65,11 @@ The tradeoff between the grading of the choice (`In67`, with matching at .67, da
 mkdir tradeoff
 cd tradeoff
 ##
-pltTrade := newPlot("Grading vs. intrusions", "Intrusion", "In67")
+pltTrade := lab.NewPlot(b).SetTitle("Grading vs. intrusions").SetXLabel("Intrusion").SetYLabel("In67")
 tradeoff(pltTrade, # get("../sets/dropout/Jobs") #, "TestDropout")
 tradeoff(pltTrade, # get("../sets/hidden/Jobs") #, "HiddenSize, TestDropout .8")
-hline(pltTrade, 0.67)
-savePlot(pltTrade, "tradeoff")
+plots.NewHLine(pltTrade, 0.67).Styler(func(s *plot.Style) { s.Line.Dashes = plot.Dashed })
+errors.Log(pltTrade.SaveImage(filepath.Join(resDir, "conflict_ff_tradeoff.png")))
 ```
 
 ## Noise: only the ties
@@ -76,18 +77,18 @@ savePlot(pltTrade, "tradeoff")
 `Noise` is Gaussian noise added to the net input of the hidden units, in training and testing. The network learns to override it on unequal conflicts (`In67` stays at 1), so it only makes the choice on ties vary across repetitions (`TieConsist`, with a coin flip at about .59, dashed).
 
 ```Goal
-jobs, noise := # get("sets/noise/Jobs") #, # get("sets/noise/Noise") #
+jobs, noise := # get("sets/noise/Jobs"), get("sets/noise/Noise") #
 ##
 mkdir noise
 cd noise
 ##
-pltNoise := newPlot("Noise (training and testing)", "Noise", "Probability")
+pltNoise := lab.NewPlot(b).SetTitle("Noise (training and testing)").SetXLabel("Noise").SetYLabel("Probability")
 pltNoise.Style.Legend.Position.YOffs.Dp(250)
 for _, st := range []string{"In67", "TieConsist", "Blend"} {
 	line(pltNoise, noise, runs(jobs, st), st)
 }
-hline(pltNoise, 0.59)
-savePlot(pltNoise, "noise")
+plots.NewHLine(pltNoise, 0.59).Styler(func(s *plot.Style) { s.Line.Dashes = plot.Dashed })
+errors.Log(pltNoise.SaveImage(filepath.Join(resDir, "conflict_ff_noise.png")))
 ```
 
 ## History dependence
@@ -95,15 +96,14 @@ savePlot(pltNoise, "noise")
 Without carryover, the choice does not depend on the previous one: a minority choice is as likely after a minority choice as after a majority one.
 
 ```Goal
-jobs, labels := # get("sets/history/Jobs") #, # get("sets/history/Label") #
+jobs, labels := # get("sets/history/Jobs"), get("sets/history/Label") #
 ##
 mkdir history
 cd history
 ##
-pltHist := newPlot("History dependence", "", "P(minority choice)")
-pltHist.Style.Legend.Position.Left = true
+pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)").SetLegendLeft(true)
 pltHist.NominalX(tensor.AsStringSlice(labels)...)
 bars(pltHist, runs(jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
 bars(pltHist, runs(jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
-savePlot(pltHist, "history")
+errors.Log(pltHist.SaveImage(filepath.Join(resDir, "conflict_ff_history.png")))
 ```

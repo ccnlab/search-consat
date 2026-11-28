@@ -81,7 +81,7 @@ The jobs of the choice curves.
 mkdir sets/choice
 cd sets/choice
 Jobs := ["ore00104", "ore00004", "ore00086", "ore00110"]
-Label := ["no noise", "Decay .5", "TestNoise 3", "TestNoise 8 Hidden1"]
+Label := ["no noise", "Decay .5", "TestNoise 3", "TstNoise 8 Hid1"]
 ##
 fetch(Jobs)
 ```
@@ -93,7 +93,7 @@ The jobs of the history dependence plot.
 mkdir sets/history
 cd sets/history
 Jobs := ["ore00004", "ore00038", "ore00086", "ore00110"]
-Label := ["Decay .5", "Decay .3", "TestNoise 3", "TestNoise 8 Hidden1"]
+Label := ["Decay .5", "Decay .3", "TestNoise 3", "TstNoise 8 Hid1"]
 ##
 fetch(Jobs)
 ```

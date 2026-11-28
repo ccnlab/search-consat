@@ -10,7 +10,9 @@ The recurrent backprop network, trained only on consistent inputs, and tested wi
 The stats are those of the final test of each run (10 runs per job), from the `Test_` columns of the `train_run` results:
 
 * `In83`, `In67`, `In50`, `In33`, `In17`: the probability of choosing an input group with that expected probability, among the trials with a choice of one of the input groups (leaving out blends and intrusions).
-* `Intrusion`: the proportion of trials whose output is a group that is not in the inputs: a corrupted output. `Blend`: the proportion of trials with no clear choice between the two input groups.
+* `Mismatch`: 1 - `MatchCos`, the cosine between the output and the closest output pattern, averaged over trials: how noisy (unclean) the output is, without a threshold. It is 0 for a clean output of any group, so it does not count a clean output of a group that is not in the inputs, as from carryover.
+* `Intrusion`: the proportion of trials whose output is mostly of groups that are not in the inputs (above a threshold), whether noisy or clean. `IntrusionPrev`: the proportion of intrusions that repeat the intrusion of the previous trial (about 1/3 by chance). `Blend`: the proportion of trials with no clear choice between the two input groups.
+* `RepeatPrev`: on tied conflict trials, the probability that the choice repeats the previous one (.5 = no bias).
 * `MinorPrevMinor`, `MinorPrevMajor`: the probability of choosing the minority group on unequal conflict trials, after a minority or a majority choice on the previous trial. Equal values mean that the choice does not depend on the previous trial; a higher `MinorPrevMinor` is perseveration.
 * `Consist`, `TieConsist`: the consistency of the choice for the same item across its 20 repetitions in a test (1 = always the same choice), for all of the conflict items, and for the tied ones (about .59 = a coin flip).
 
@@ -42,7 +44,7 @@ errors.Log(pltChoice.SaveImage(filepath.Join(resDir, "conflict_rnn_choice.png"))
 
 ## Carryover: grading by perseveration
 
-`Decay` sets how much of the previous trial's activity decays before the next trial (1 = none carries over). Between .5 and .65, the choice is most graded (`In67` about .82), but the minority group is chosen mostly after a minority choice (`MinorPrevMinor`), not after a majority one (`MinorPrevMajor`): the network repeats its previous choice. Stronger carryover (below .5) is less graded, but not perseverative.
+`Decay` sets how much of the previous trial's activity decays before the next trial (1 = none carries over). Between .5 and .65, the choice is most graded (`In67` about .82), but by repeating the previous choice: on tied conflict trials, the choice repeats the previous one (`RepeatPrev`) on almost every trial from .5 to .85 (.5 = no bias, dashed). The output stays clean (`Mismatch` = 1 - `MatchCos` near 0): its few intrusions are clean repeats of a previous intrusion.
 
 ```Goal
 jobs, decay := # get("sets/decay/Jobs"), get("sets/decay/Decay") #
@@ -50,17 +52,31 @@ jobs, decay := # get("sets/decay/Jobs"), get("sets/decay/Decay") #
 mkdir decay
 cd decay
 ##
-pltDecay := lab.NewPlot(b).SetTitle("Carryover (Decay)").SetXLabel("Decay").SetYLabel("Probability")
-pltDecay.Style.Legend.Position.YOffs.Dp(150)
-for _, st := range []string{"In67", "MinorPrevMinor", "MinorPrevMajor", "Intrusion"} {
-	line(pltDecay, decay, runs(jobs, st), st)
-}
+pltDecay := lab.NewPlot(b).SetTitle("Carryover (Decay): repeats").SetXLabel("Decay").SetYLabel("Probability").SetLegendLeft(true).SetLegendBottom(true)
+pltDecay.Style.Legend.Position.YOffs.Dp(60)
+line(pltDecay, decay, runs(jobs, "In67"), "In67")
+line(pltDecay, decay, runs(jobs, "RepeatPrev"), "RepeatPrev")
+line(pltDecay, decay, mismatch(jobs), "Mismatch")
+refLine(pltDecay, 0.5, "no bias")
 errors.Log(pltDecay.SaveImage(filepath.Join(resDir, "conflict_rnn_decay.png")))
 ```
 
-## Test noise: grading at the cost of intrusions
+The minority group is chosen mostly right after a minority choice (`MinorPrevMinor`), and almost never after a majority choice (`MinorPrevMajor`): the graded choice curve comes from perseveration, not from graded evidence. Stronger carryover (below .5) is less graded, and less perseverative.
 
-`TestNoise` is Gaussian noise added to the net input of the hidden layers on every cycle of settling, in testing only (`Decay` 1). It grades the choice without perseveration, but each level of noise that does so also corrupts the output (intrusions). In `Hidden1` only, with `Hidden2` to clean it up, it takes about twice the noise for the same `In67`, with about half the intrusions; in `Hidden2` only, next to the output, it is worse.
+```Goal
+##
+mkdir perseveration
+cd perseveration
+##
+pltPersev := lab.NewPlot(b).SetTitle("Carryover (Decay): perseveration").SetXLabel("Decay").SetYLabel("P(minority choice)")
+line(pltPersev, decay, runs(jobs, "MinorPrevMinor"), "after minority")
+line(pltPersev, decay, runs(jobs, "MinorPrevMajor"), "after majority")
+errors.Log(pltPersev.SaveImage(filepath.Join(resDir, "conflict_rnn_perseveration.png")))
+```
+
+## Test noise: grading at the cost of a noisy output
+
+`TestNoise` is Gaussian noise added to the net input of the hidden layers on every cycle of settling, in testing only (`Decay` 1). It grades the choice without perseveration, but each level of noise that does so also corrupts the output: `Mismatch` (1 - `MatchCos`, the cosine between the output and the closest output pattern) rises with the grading, before there are many intrusions (whose groups are then random, unlike those of carryover). In `Hidden1` only, with `Hidden2` to clean it up, it takes about twice the noise for the same `In67`, with a cleaner output; in `Hidden2` only, next to the output, it is worse.
 
 ```Goal
 ##
@@ -72,23 +88,23 @@ pltNoise.Style.Legend.Position.YOffs.Dp(150)
 for _, set := range []string{"noise_all", "noise_h1"} {
 	jobs, noise := # get("../sets/" + set + "/Jobs"), get("../sets/" + set + "/TestNoise") #
 	line(pltNoise, noise, runs(jobs, "In67"), "In67 "+set)
-	line(pltNoise, noise, runs(jobs, "Intrusion"), "Intrusion "+set)
+	line(pltNoise, noise, mismatch(jobs), "Mismatch "+set)
 }
 errors.Log(pltNoise.SaveImage(filepath.Join(resDir, "conflict_rnn_noise.png")))
 ```
 
-The tradeoff between the grading of the choice (`In67`, with matching at .67, dashed) and the intrusions, across the levels of test noise (each point is a level of noise, from 0 at the top left):
+The tradeoff between the grading of the choice (`In67`, with matching at .67, dashed) and the noise of the output (`Mismatch`), across the levels of test noise (each point is a level of noise, from 0 at the top left):
 
 ```Goal
 ##
 mkdir tradeoff
 cd tradeoff
 ##
-pltTrade := lab.NewPlot(b).SetTitle("Grading vs. intrusions (test noise)").SetXLabel("Intrusion").SetYLabel("In67")
+pltTrade := lab.NewPlot(b).SetTitle("Grading vs. output noise (test noise)").SetXLabel("Mismatch (1 - MatchCos)").SetYLabel("In67")
 for _, set := range []string{"noise_all", "noise_h1", "noise_h2"} {
 	tradeoff(pltTrade, # get("../sets/" + set + "/Jobs") #, set)
 }
-plots.NewHLine(pltTrade, 0.67).Styler(func(s *plot.Style) { s.Line.Dashes = plot.Dashed })
+refLine(pltTrade, 0.67, "")
 errors.Log(pltTrade.SaveImage(filepath.Join(resDir, "conflict_rnn_tradeoff.png")))
 ```
 
@@ -104,6 +120,7 @@ cd history
 ##
 pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)")
 pltHist.NominalX(tensor.AsStringSlice(labels)...)
+pltHist.Style.XAxis.Rotation = -45
 bars(pltHist, runs(jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
 bars(pltHist, runs(jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
 errors.Log(pltHist.SaveImage(filepath.Join(resDir, "conflict_rnn_history.png")))

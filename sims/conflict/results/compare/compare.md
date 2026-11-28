@@ -10,6 +10,7 @@ The stats are those of the final test of each run (10 runs per job). The data of
 
 ```Goal
 resDir := notebook.Dir() // the directory of the notebook, for the plots
+plot.SetSaveScale(2) // bigger text and lines in the saved plots, which are shrunk in publications
 
 // the bundles of the notebooks of the sims, whose data are loaded into
 // tensorfs, in the directories named for them
@@ -110,25 +111,25 @@ func bars(plt *plot.Plot, y tensor.Tensor, label string, offset float64) {
 
 ## Grading vs. output noise
 
-The backprop networks grade their choice toward matching (`In67` .67, dashed) only by making the output noisier (`Mismatch`, 1 - `MatchCos`, the cosine between the output and the closest output pattern): each point is a level of test dropout or noise, from none at the top left. The axon network reaches matching (`PFail` .4) with a `Mismatch` of .14, about the same as the rnn with noise in `Hidden1` only, while the rnn with noise in both hidden layers and the ff do not reach it (at .26). Unlike the rnn, though, whose intrusions at matching are about half of the trials, and random, the axon network has 13% intrusions, mostly repeats of the previous intrusion (carryover), and they go down as its choice approaches matching (from 24% at `PFail` .2), while its `Mismatch` goes up slightly (from .11). Without dropout, the output of the ff is not quite clean (.05), as its outputs are graded.
+The backprop networks grade their choice toward matching (`In67` .67, dashed) only by making the output noisier (`Mismatch`, 1 - `MatchCos`, the cosine between the output and the closest output pattern): each point is a level of synaptic failure (axon, `PFail`), test dropout (ff, `TestDropout`) or test noise (rnn, `TestNoise`, in both hidden layers or in `Hidden1` only), from none at the top left. The axon network reaches matching (`PFail` .4) with a `Mismatch` of .14, about the same as the rnn with noise in `Hidden1` only, while the rnn with noise in both hidden layers and the ff do not reach it (at .26). Unlike the rnn, though, whose intrusions at matching are about half of the trials, and random, the axon network has 13% intrusions, mostly repeats of the previous intrusion (carryover), and they go down as its choice approaches matching (from 24% at `PFail` .2), while its `Mismatch` goes up slightly (from .11). Without dropout, the output of the ff is not quite clean (.05), as its outputs are graded.
 
 ```Goal
 ##
 mkdir tradeoff
 cd tradeoff
 ##
-pltTrade := lab.NewPlot(b).SetTitle("Grading vs. output noise").SetXLabel("Mismatch (1 - MatchCos)").SetYLabel("In67")
-tradeoff(pltTrade, jobsOf("conflict", "pfail"), "axon PFail")
-tradeoff(pltTrade, jobsOf("conflict_ff", "dropout"), "ff TestDropout")
-tradeoff(pltTrade, jobsOf("conflict_rnn", "noise_all"), "rnn TestNoise")
-tradeoff(pltTrade, jobsOf("conflict_rnn", "noise_h1"), "rnn TestNoise Hidden1")
+pltTrade := lab.NewPlot(b).SetTitle("Grading vs. output noise").SetXLabel("Mismatch (1 - MatchCos)").SetYLabel("In67").SetLegendBottom(true).SetLegendLeft(true)
+tradeoff(pltTrade, jobsOf("conflict", "pfail"), "axon")
+tradeoff(pltTrade, jobsOf("conflict_ff", "dropout"), "ff")
+tradeoff(pltTrade, jobsOf("conflict_rnn", "noise_all"), "rnn")
+tradeoff(pltTrade, jobsOf("conflict_rnn", "noise_h1"), "rnn Hidden1")
 refLine(pltTrade, 0.67, "")
 errors.Log(pltTrade.SaveImage(filepath.Join(resDir, "compare_tradeoff.png")))
 ```
 
 ## Choice curves
 
-The choice curves of the axon network at `PFail` .4, and of the backprop networks at their levels of test dropout and noise that come closest to matching, against probability matching (dashed). The legend has the `Mismatch` and the proportion of intrusions of each (which the curves leave out).
+The choice curves of the axon network at `PFail` .4, and of the backprop networks at their levels of test dropout and noise that come closest to matching, against probability matching (dashed). The curves leave out the intrusions, which are in the next plot.
 
 ```Goal
 ##
@@ -136,21 +137,34 @@ mkdir choice
 cd choice
 Target := [0.17, 0.33, 0.5, 0.67, 0.83]
 Jobs := ["conflict/jobs/ore00042", "conflict_ff/jobs/ore00049", "conflict_rnn/jobs/ore00110"]
-Label := ["axon PFail .4", "ff TestDropout .9", "rnn TestNoise 8 Hidden1"]
+Label := ["axon PFail .4", "ff TestDropout .9", "rnn TestNoise 8 H1"]
 ##
-pltChoice := lab.NewPlot(b).SetTitle("Choice curves").SetXLabel("Expected probability").SetYLabel("P(choice | input group)").SetLegendLeft(true)
+pltChoice := lab.NewPlot(b).SetTitle("Choice curves").SetXLabel("Expected probability").SetYLabel("P(choice | input group)").SetLegendBottom(true)
 plots.NewLine(pltChoice, plot.Data{plot.X: Target, plot.Y: Target}).AddLegend("matching").Styler(func(s *plot.Style) {
 	s.Line.Color = plot.Gray
 	s.Line.Dashes = plot.Dashed
 })
 ##
 for i, j := range Jobs {
-	intr := float64(mean(runs(j, "Intrusion")))
-	mm := float64(mean(mismatch(j)))
-	line(pltChoice, Target, curve(j), fmt.Sprintf("%s (mismatch %.2f, %.0f%% intrusions)", string(Label[i]), mm, 100*intr))
+	line(pltChoice, Target, curve(j), string(Label[i]))
 }
 ##
 errors.Log(pltChoice.SaveImage(filepath.Join(resDir, "compare_choice.png")))
+```
+
+The noise of the output (`Mismatch`) and the intrusions of the same networks: the rnn has about the same `Mismatch` as the axon network, but almost three times the intrusions, which are random, while those of the axon network mostly repeat the intrusion of the previous trial (carryover).
+
+```Goal
+##
+mkdir noise
+cd noise
+##
+pltNoise := lab.NewPlot(b).SetTitle("Output noise and intrusions").SetYLabel("Proportion").SetLegendLeft(true)
+pltNoise.NominalX(tensor.AsStringSlice(Label)...)
+pltNoise.Style.XAxis.Rotation = -20
+bars(pltNoise, mismatch(Jobs), "Mismatch", -0.2)
+bars(pltNoise, runs(Jobs, "Intrusion"), "Intrusion", 0.2)
+errors.Log(pltNoise.SaveImage(filepath.Join(resDir, "compare_noise.png")))
 ```
 
 ## History dependence
@@ -167,7 +181,7 @@ Label := ["axon PFail .4", "rnn Decay .5", "rnn TestNoise 8 H1", "ff TestDropout
 pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)")
 pltHist.NominalX(tensor.AsStringSlice(Label)...)
 pltHist.Style.XAxis.Rotation = -20
-bars(pltHist, runs(Jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
-bars(pltHist, runs(Jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
+bars(pltHist, runs(Jobs, "MinorPrevMinor"), "after minority", -0.2)
+bars(pltHist, runs(Jobs, "MinorPrevMajor"), "after majority", 0.2)
 errors.Log(pltHist.SaveImage(filepath.Join(resDir, "compare_history.png")))
 ```

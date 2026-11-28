@@ -84,7 +84,7 @@ mkdir noise
 cd noise
 ##
 pltNoise := lab.NewPlot(b).SetTitle("Test noise").SetXLabel("TestNoise").SetYLabel("Probability")
-pltNoise.Style.Legend.Position.YOffs.Ph(18)
+pltNoise.Style.Legend.Position.YOffs.Ph(45)
 for _, set := range []string{"noise_all", "noise_h1"} {
 	# jobs, noise := get("../sets/" + set + "/Jobs"), get("../sets/" + set + "/TestNoise")
 	line(pltNoise, noise, runs(jobs, "In67"), "In67 "+set)
@@ -121,7 +121,7 @@ jobs, labels := get("../sets/history/Jobs"), get("../sets/history/Label")
 pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)")
 pltHist.NominalX(tensor.AsStringSlice(labels)...)
 pltHist.Style.XAxis.Rotation = -45
-bars(pltHist, runs(jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
-bars(pltHist, runs(jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
+bars(pltHist, runs(jobs, "MinorPrevMinor"), "after minority", -0.2)
+bars(pltHist, runs(jobs, "MinorPrevMajor"), "after majority", 0.2)
 errors.Log(pltHist.SaveImage(filepath.Join(resDir, "conflict_rnn_history.png")))
 ```

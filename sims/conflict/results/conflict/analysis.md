@@ -51,8 +51,8 @@ mkdir pfail
 cd pfail
 jobs, pfail := get("../sets/pfail/Jobs"), get("../sets/pfail/PFail")
 ##
-pltPF := lab.NewPlot(b).SetTitle("Synaptic failure").SetXLabel("PFail").SetYLabel("Probability").SetLegendLeft(true)
-pltPF.Style.Legend.Position.YOffs.Ph(55)
+pltPF := lab.NewPlot(b).SetTitle("Synaptic failure").SetXLabel("PFail").SetYLabel("Probability")
+pltPF.Style.Legend.Position.YOffs.Ph(49)
 for _, st := range []string{"In67", "Consist", "Intrusion", "IntrusionPrev"} {
 	line(pltPF, pfail, runs(jobs, st), st)
 }
@@ -72,8 +72,8 @@ jobs, labels := get("../sets/pfail/Jobs"), get("../sets/pfail/Label")
 ##
 pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)")
 pltHist.NominalX(tensor.AsStringSlice(labels)...)
-bars(pltHist, runs(jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
-bars(pltHist, runs(jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
+bars(pltHist, runs(jobs, "MinorPrevMinor"), "after minority", -0.2)
+bars(pltHist, runs(jobs, "MinorPrevMajor"), "after majority", 0.2)
 errors.Log(pltHist.SaveImage(filepath.Join(resDir, "conflict_history.png")))
 ```
 

@@ -69,7 +69,7 @@ cd tradeoff
 ##
 pltTrade := lab.NewPlot(b).SetTitle("Grading vs. output noise").SetXLabel("Mismatch (1 - MatchCos)").SetYLabel("In67")
 tradeoff(pltTrade, # get("../sets/dropout/Jobs") #, "TestDropout")
-tradeoff(pltTrade, # get("../sets/hidden/Jobs") #, "HiddenSize, TestDropout .8")
+tradeoff(pltTrade, # get("../sets/hidden/Jobs") #, "HiddenSize")
 refLine(pltTrade, 0.67, "")
 errors.Log(pltTrade.SaveImage(filepath.Join(resDir, "conflict_ff_tradeoff.png")))
 ```
@@ -105,7 +105,7 @@ jobs, labels := get("../sets/history/Jobs"), get("../sets/history/Label")
 ##
 pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)").SetLegendLeft(true)
 pltHist.NominalX(tensor.AsStringSlice(labels)...)
-bars(pltHist, runs(jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
-bars(pltHist, runs(jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
+bars(pltHist, runs(jobs, "MinorPrevMinor"), "after minority", -0.2)
+bars(pltHist, runs(jobs, "MinorPrevMajor"), "after majority", 0.2)
 errors.Log(pltHist.SaveImage(filepath.Join(resDir, "conflict_ff_history.png")))
 ```

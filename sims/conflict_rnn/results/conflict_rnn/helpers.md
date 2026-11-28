@@ -4,7 +4,7 @@ The helper functions of the notebook, which run first (see the `After` of the ot
 
 ```Goal
 resDir := notebook.Dir()                                   // the directory of the notebook, for the plots
-jobsDir := # join(pwd(), "jobs") # // the results of the jobs
+# jobsDir := join(pwd(), "jobs") // the results of the jobs
 
 // runs returns the values of the given stat (without its Test_ prefix)
 // in each run of each of the given jobs (a string tensor of job ids), as a
@@ -66,7 +66,7 @@ func line(plt *plot.Plot, x, y tensor.Tensor, label string) {
 func tradeoff(plt *plot.Plot, jobs tensor.Tensor, label string) {
 	meanSEM(mismatch(jobs), label+"/Mismatch")
 	meanSEM(runs(jobs, "In67"), label+"/In67")
-	mm, in67 := # get(label + "/Mismatch/Mean"), get(label + "/In67/Mean") #
+	# mm, in67 := get(label + "/Mismatch/Mean"), get(label + "/In67/Mean")
 	plots.NewPointLine(plt, plot.Data{plot.X: mm, plot.Y: in67}).AddLegend(label).Styler(func(s *plot.Style) {
 		s.Line.NegativeX = plot.On // the mismatch can go down
 	})

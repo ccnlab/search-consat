@@ -46,6 +46,14 @@ func curve(job tensor.Tensor) tensor.Tensor {
 	##
 }
 
+// mismatch returns how unclean the output is in each run of each of the
+// given jobs, as a [jobs, runs] matrix: 1 - MatchCos, the cosine between
+// the output and the closest output pattern, which is 0 for a clean output
+// of any group, including a clean intrusion of a group not in the inputs.
+func mismatch(jobs tensor.Tensor) tensor.Tensor {
+	# return 1 - runs(jobs, "MatchCos")
+}
+
 // meanSEM records the values of each run of y (a row per point) as Runs,
 // and their Mean and standard error (SEM), in the directory with the given
 // name (or path) in the current directory.
@@ -64,20 +72,27 @@ func meanSEM(y tensor.Tensor, name string) {
 // label, whose data are in the directory with that name (see meanSEM).
 func line(plt *plot.Plot, x, y tensor.Tensor, label string) {
 	meanSEM(y, label)
-	m, se := # get(label + "/Mean"), get(label + "/SEM") #
+	# m, se := get(label + "/Mean"), get(label + "/SEM")
 	plots.NewPointLine(plt, plot.Data{plot.X: x, plot.Y: m}).AddLegend(label)
 	plots.NewYErrorBars(plt, plot.Data{plot.X: x, plot.Y: m, plot.High: se})
 }
 
-// tradeoff adds a line of the mean In67 against the mean Intrusion of the
-// given jobs, whose data are in the directory with the given label.
+// tradeoff adds a line of the mean In67 against the mean mismatch of the
+// given jobs (see mismatch), whose data are in the directory with the
+// given label.
 func tradeoff(plt *plot.Plot, jobs tensor.Tensor, label string) {
-	meanSEM(runs(jobs, "Intrusion"), label+"/Intrusion")
+	meanSEM(mismatch(jobs), label+"/Mismatch")
 	meanSEM(runs(jobs, "In67"), label+"/In67")
-	intr, in67 := # get(label + "/Intrusion/Mean"), get(label + "/In67/Mean") #
-	plots.NewPointLine(plt, plot.Data{plot.X: intr, plot.Y: in67}).AddLegend(label).Styler(func(s *plot.Style) {
-		s.Line.NegativeX = plot.On // intrusions can go down
+	# mm, in67 := get(label + "/Mismatch/Mean"), get(label + "/In67/Mean")
+	plots.NewPointLine(plt, plot.Data{plot.X: mm, plot.Y: in67}).AddLegend(label).Styler(func(s *plot.Style) {
+		s.Line.NegativeX = plot.On // the mismatch can go down
 	})
+}
+
+// refLine adds a dashed horizontal reference line at y, labeled in the
+// legend with the given label, if not empty.
+func refLine(plt *plot.Plot, y float64, label string) {
+	plots.NewHLine(plt, y).AddLegend(label).Styler(func(s *plot.Style) { s.Line.Dashes = plot.Dashed })
 }
 
 // bars adds bars of the mean of y (a row per bar, with the runs in the
@@ -85,7 +100,7 @@ func tradeoff(plt *plot.Plot, jobs tensor.Tensor, label string) {
 // category, labeled with the given label (see meanSEM).
 func bars(plt *plot.Plot, y tensor.Tensor, label string, offset float64) {
 	meanSEM(y, label)
-	m, se := # get(label + "/Mean"), get(label + "/SEM") #
+	# m, se := get(label + "/Mean"), get(label + "/SEM")
 	plots.NewBar(plt, plot.Data{plot.Y: m, plot.High: se}).AddLegend(label).Styler(func(s *plot.Style) {
 		s.Width.Width = 0.4
 		s.Width.Offset = offset
@@ -93,27 +108,27 @@ func bars(plt *plot.Plot, y tensor.Tensor, label string, offset float64) {
 }
 ```
 
-## Grading vs. intrusions
+## Grading vs. output noise
 
-The backprop networks grade their choice toward matching (`In67` .67, dashed) only by corrupting the output (`Intrusion`): each point is a level of test dropout or noise, from none at the top left. The axon network reaches matching (`PFail` .4) with 13% intrusions, where the rnn needs about 45% and the ff does not reach it, and its intrusions go down as its choice approaches matching (from 24% at `PFail` .2).
+The backprop networks grade their choice toward matching (`In67` .67, dashed) only by making the output noisier (`Mismatch`, 1 - `MatchCos`, the cosine between the output and the closest output pattern): each point is a level of test dropout or noise, from none at the top left. The axon network reaches matching (`PFail` .4) with a `Mismatch` of .14, about the same as the rnn with noise in `Hidden1` only, while the rnn with noise in both hidden layers and the ff do not reach it (at .26). Unlike the rnn, though, whose intrusions at matching are about half of the trials, and random, the axon network has 13% intrusions, mostly repeats of the previous intrusion (carryover), and they go down as its choice approaches matching (from 24% at `PFail` .2), while its `Mismatch` goes up slightly (from .11). Without dropout, the output of the ff is not quite clean (.05), as its outputs are graded.
 
 ```Goal
 ##
 mkdir tradeoff
 cd tradeoff
 ##
-pltTrade := lab.NewPlot(b).SetTitle("Grading vs. intrusions").SetXLabel("Intrusion").SetYLabel("In67")
+pltTrade := lab.NewPlot(b).SetTitle("Grading vs. output noise").SetXLabel("Mismatch (1 - MatchCos)").SetYLabel("In67")
 tradeoff(pltTrade, jobsOf("conflict", "pfail"), "axon PFail")
 tradeoff(pltTrade, jobsOf("conflict_ff", "dropout"), "ff TestDropout")
 tradeoff(pltTrade, jobsOf("conflict_rnn", "noise_all"), "rnn TestNoise")
 tradeoff(pltTrade, jobsOf("conflict_rnn", "noise_h1"), "rnn TestNoise Hidden1")
-plots.NewHLine(pltTrade, 0.67).Styler(func(s *plot.Style) { s.Line.Dashes = plot.Dashed })
+refLine(pltTrade, 0.67, "")
 errors.Log(pltTrade.SaveImage(filepath.Join(resDir, "compare_tradeoff.png")))
 ```
 
 ## Choice curves
 
-The choice curves of the axon network at `PFail` .4, and of the backprop networks at their levels of test dropout and noise that come closest to matching, against probability matching (dashed). The legend has the proportion of intrusions of each, which the curves leave out.
+The choice curves of the axon network at `PFail` .4, and of the backprop networks at their levels of test dropout and noise that come closest to matching, against probability matching (dashed). The legend has the `Mismatch` and the proportion of intrusions of each (which the curves leave out).
 
 ```Goal
 ##
@@ -131,7 +146,8 @@ plots.NewLine(pltChoice, plot.Data{plot.X: Target, plot.Y: Target}).AddLegend("m
 ##
 for i, j := range Jobs {
 	intr := float64(mean(runs(j, "Intrusion")))
-	line(pltChoice, Target, curve(j), fmt.Sprintf("%s (%.0f%% intrusions)", string(Label[i]), 100*intr))
+	mm := float64(mean(mismatch(j)))
+	line(pltChoice, Target, curve(j), fmt.Sprintf("%s (mismatch %.2f, %.0f%% intrusions)", string(Label[i]), mm, 100*intr))
 }
 ##
 errors.Log(pltChoice.SaveImage(filepath.Join(resDir, "compare_choice.png")))

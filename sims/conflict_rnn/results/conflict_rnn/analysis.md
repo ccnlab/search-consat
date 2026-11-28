@@ -23,10 +23,10 @@ The data are in the tensorfs directory of the notebook: the sets of jobs in `set
 The choice curves of four conditions, against probability matching (dashed). Without test noise or carryover (`Decay` 1), the network is a strict majority detector. Carryover (`Decay` .5) and test noise (`TestNoise` 3 in both hidden layers, or 8 in `Hidden1` only) make it graded.
 
 ```Goal
-jobs, labels := # get("sets/choice/Jobs"), get("sets/choice/Label") #
 ##
 mkdir choice
 cd choice
+jobs, labels := get("../sets/choice/Jobs"), get("../sets/choice/Label")
 Target := [0.17, 0.33, 0.5, 0.67, 0.83]
 ##
 pltChoice := lab.NewPlot(b).SetTitle("Choice curves").SetXLabel("Expected probability").SetYLabel("P(choice | input group)").SetLegendLeft(true)
@@ -47,10 +47,10 @@ errors.Log(pltChoice.SaveImage(filepath.Join(resDir, "conflict_rnn_choice.png"))
 `Decay` sets how much of the previous trial's activity decays before the next trial (1 = none carries over). Between .5 and .65, the choice is most graded (`In67` about .82), but by repeating the previous choice: on tied conflict trials, the choice repeats the previous one (`RepeatPrev`) on almost every trial from .5 to .85 (.5 = no bias, dashed). The output stays clean (`Mismatch` = 1 - `MatchCos` near 0): its few intrusions are clean repeats of a previous intrusion.
 
 ```Goal
-jobs, decay := # get("sets/decay/Jobs"), get("sets/decay/Decay") #
 ##
 mkdir decay
 cd decay
+jobs, decay := get("../sets/decay/Jobs"), get("../sets/decay/Decay")
 ##
 pltDecay := lab.NewPlot(b).SetTitle("Carryover (Decay): repeats").SetXLabel("Decay").SetYLabel("Probability").SetLegendLeft(true).SetLegendBottom(true)
 pltDecay.Style.Legend.Position.YOffs.Dp(60)
@@ -86,7 +86,7 @@ cd noise
 pltNoise := lab.NewPlot(b).SetTitle("Test noise").SetXLabel("TestNoise").SetYLabel("Probability")
 pltNoise.Style.Legend.Position.YOffs.Dp(150)
 for _, set := range []string{"noise_all", "noise_h1"} {
-	jobs, noise := # get("../sets/" + set + "/Jobs"), get("../sets/" + set + "/TestNoise") #
+	# jobs, noise := get("../sets/" + set + "/Jobs"), get("../sets/" + set + "/TestNoise")
 	line(pltNoise, noise, runs(jobs, "In67"), "In67 "+set)
 	line(pltNoise, noise, mismatch(jobs), "Mismatch "+set)
 }
@@ -113,10 +113,10 @@ errors.Log(pltTrade.SaveImage(filepath.Join(resDir, "conflict_rnn_tradeoff.png")
 The probability of a minority choice after a minority or a majority choice on the previous trial. Carryover makes the choice depend on the previous one (perseveration); test noise does not.
 
 ```Goal
-jobs, labels := # get("sets/history/Jobs"), get("sets/history/Label") #
 ##
 mkdir history
 cd history
+jobs, labels := get("../sets/history/Jobs"), get("../sets/history/Label")
 ##
 pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)")
 pltHist.NominalX(tensor.AsStringSlice(labels)...)

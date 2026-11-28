@@ -166,6 +166,7 @@ Label := ["axon PFail .4", "rnn Decay .5", "rnn TestNoise 8 H1", "ff TestDropout
 ##
 pltHist := lab.NewPlot(b).SetTitle("History dependence").SetYLabel("P(minority choice)")
 pltHist.NominalX(tensor.AsStringSlice(Label)...)
+pltHist.Style.XAxis.Rotation = -20
 bars(pltHist, runs(Jobs, "MinorPrevMinor"), "MinorPrevMinor", -0.2)
 bars(pltHist, runs(Jobs, "MinorPrevMajor"), "MinorPrevMajor", 0.2)
 errors.Log(pltHist.SaveImage(filepath.Join(resDir, "compare_history.png")))

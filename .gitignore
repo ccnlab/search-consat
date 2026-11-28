@@ -47,7 +47,8 @@ sims/combsearch_ff/combsearch_ff/combsearch_ff
 *.tsv
 *.wts.gz
 weights_*.json
-results/
+!**/results/**/*.tsv
+.DS_Store
 simdata
 simmer.json
 

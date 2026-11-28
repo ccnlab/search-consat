@@ -53,7 +53,7 @@ cd decay
 jobs, decay := get("../sets/decay/Jobs"), get("../sets/decay/Decay")
 ##
 pltDecay := lab.NewPlot(b).SetTitle("Carryover (Decay): repeats").SetXLabel("Decay").SetYLabel("Probability").SetLegendLeft(true).SetLegendBottom(true)
-pltDecay.Style.Legend.Position.YOffs.Dp(60)
+pltDecay.Style.Legend.Position.YOffs.Ph(7)
 line(pltDecay, decay, runs(jobs, "In67"), "In67")
 line(pltDecay, decay, runs(jobs, "RepeatPrev"), "RepeatPrev")
 line(pltDecay, decay, mismatch(jobs), "Mismatch")
@@ -84,7 +84,7 @@ mkdir noise
 cd noise
 ##
 pltNoise := lab.NewPlot(b).SetTitle("Test noise").SetXLabel("TestNoise").SetYLabel("Probability")
-pltNoise.Style.Legend.Position.YOffs.Dp(150)
+pltNoise.Style.Legend.Position.YOffs.Ph(18)
 for _, set := range []string{"noise_all", "noise_h1"} {
 	# jobs, noise := get("../sets/" + set + "/Jobs"), get("../sets/" + set + "/TestNoise")
 	line(pltNoise, noise, runs(jobs, "In67"), "In67 "+set)

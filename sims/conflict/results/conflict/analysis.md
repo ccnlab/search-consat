@@ -52,7 +52,7 @@ cd pfail
 jobs, pfail := get("../sets/pfail/Jobs"), get("../sets/pfail/PFail")
 ##
 pltPF := lab.NewPlot(b).SetTitle("Synaptic failure").SetXLabel("PFail").SetYLabel("Probability").SetLegendLeft(true)
-pltPF.Style.Legend.Position.YOffs.Dp(480)
+pltPF.Style.Legend.Position.YOffs.Ph(55)
 for _, st := range []string{"In67", "Consist", "Intrusion", "IntrusionPrev"} {
 	line(pltPF, pfail, runs(jobs, st), st)
 }

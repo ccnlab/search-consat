@@ -52,7 +52,7 @@ cd dropout
 jobs, dropout := get("../sets/dropout/Jobs"), get("../sets/dropout/TestDropout")
 ##
 pltDrop := lab.NewPlot(b).SetTitle("Test dropout").SetXLabel("TestDropout").SetYLabel("Probability").SetLegendLeft(true)
-pltDrop.Style.Legend.Position.YOffs.Dp(250)
+pltDrop.Style.Legend.Position.YOffs.Ph(29)
 for _, st := range []string{"In67", "P100", "Consist"} {
 	line(pltDrop, dropout, runs(jobs, st), st)
 }
@@ -85,7 +85,7 @@ cd noise
 jobs, noise := get("../sets/noise/Jobs"), get("../sets/noise/Noise")
 ##
 pltNoise := lab.NewPlot(b).SetTitle("Noise (training and testing)").SetXLabel("Noise").SetYLabel("Probability")
-pltNoise.Style.Legend.Position.YOffs.Dp(250)
+pltNoise.Style.Legend.Position.YOffs.Ph(29)
 for _, st := range []string{"In67", "TieConsist", "Blend"} {
 	line(pltNoise, noise, runs(jobs, st), st)
 }

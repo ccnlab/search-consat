@@ -1,6 +1,6 @@
 # conflict: helper functions
 
-The helper functions of the notebook, which run first (see the `After` of the other files): `runs` gets the values of a stat in each run of a set of jobs, from their results in tensorfs, and the others make the lines and bars of the plots, with their data in tensorfs, and save the plots.
+The helper functions of the notebook, which run first (see the `After` of the other files): `runs` gets the values of a stat in each run of a set of jobs, from their results in tensorfs, `epochs` gets those of each test during training, and the others make the lines and bars of the plots, with their data in tensorfs, and save the plots.
 
 ```Goal
 resDir := notebook.Dir() // the directory of the notebook, for the plots
@@ -30,6 +30,22 @@ func curve(job tensor.Tensor) tensor.Tensor {
 	##
 }
 
+// epochs returns the values of the given stat in each test during the training of the given job, from its test_epoch
+// results, as a [tests, runs] matrix (a row per test), and the training
+// epochs of the tests.
+func epochs(job, stat string) (x, y tensor.Tensor) {
+	##
+	pushd {jobsDir}
+	ep := get(job + "/test_epoch/TrainEpoch")
+	v := get(job + "/test_epoch/" + stat)
+	popd
+	x = unique(ep)
+	##
+	nt := x.Len() // the rows are in order of run, then of epoch
+	y = tensor.Transpose(tensor.Reshape(v, v.Len()/nt, nt))
+	return
+}
+
 // mismatch returns how unclean the output is in each run of each of the
 // given jobs, as a [jobs, runs] matrix: 1 - MatchCos, the cosine between
 // the output and the closest output pattern, which is 0 for a clean output
@@ -52,13 +68,16 @@ func meanSEM(y tensor.Tensor, name string) {
 }
 
 // line adds a line of the mean of y (a row per point, with the runs in the
-// columns) against x, with standard error bars, labeled with the given
-// label, whose data are in the directory with that name (see meanSEM).
+// columns) against x, with a band of the standard error (mean +- SEM),
+// labeled with the given label, whose data are in the directory with that
+// name (see meanSEM).
 func line(plt *plot.Plot, x, y tensor.Tensor, label string) {
 	meanSEM(y, label)
 	# m, se := get(label + "/Mean"), get(label + "/SEM")
-	plots.NewPointLine(plt, plot.Data{plot.X: x, plot.Y: m}).AddLegend(label)
-	plots.NewYErrorBars(plt, plot.Data{plot.X: x, plot.Y: m, plot.High: se})
+	plots.NewPointLine(plt, plot.Data{plot.X: x, plot.Y: m}).AddLegend(label).Styler(func(s *plot.Style) {
+		s.Point.Size.Pt(1.5) // small, so that the band shows
+	})
+	plots.NewBand(plt, plot.Data{plot.X: x, plot.Y: m, plot.High: se})
 }
 
 // tradeoff adds a line of the mean In67 against the mean mismatch of the

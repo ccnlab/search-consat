@@ -69,13 +69,16 @@ func meanSEM(y tensor.Tensor, name string) {
 }
 
 // line adds a line of the mean of y (a row per point, with the runs in the
-// columns) against x, with standard error bars, labeled with the given
-// label, whose data are in the directory with that name (see meanSEM).
+// columns) against x, with a band of the standard error (mean +- SEM),
+// labeled with the given label, whose data are in the directory with that
+// name (see meanSEM).
 func line(plt *plot.Plot, x, y tensor.Tensor, label string) {
 	meanSEM(y, label)
 	# m, se := get(label + "/Mean"), get(label + "/SEM")
-	plots.NewPointLine(plt, plot.Data{plot.X: x, plot.Y: m}).AddLegend(label)
-	plots.NewYErrorBars(plt, plot.Data{plot.X: x, plot.Y: m, plot.High: se})
+	plots.NewPointLine(plt, plot.Data{plot.X: x, plot.Y: m}).AddLegend(label).Styler(func(s *plot.Style) {
+		s.Point.Size.Pt(1.5) // small, so that the band shows
+	})
+	plots.NewBand(plt, plot.Data{plot.X: x, plot.Y: m, plot.High: se})
 }
 
 // tradeoff adds a line of the mean In67 against the mean mismatch of the
@@ -111,14 +114,14 @@ func bars(plt *plot.Plot, y tensor.Tensor, label string, offset float64) {
 
 ## Grading vs. output noise
 
-The backprop networks grade their choice toward matching (`In67` .67, dashed) only by making the output noisier (`Mismatch`, 1 - `MatchCos`, the cosine between the output and the closest output pattern): each point is a level of synaptic failure (axon, `PFail`), test dropout (ff, `TestDropout`) or test noise (rnn, `TestNoise`, in both hidden layers or in `Hidden1` only), from none at the top left. The axon network reaches matching (`PFail` .4) with a `Mismatch` of .14, about the same as the rnn with noise in `Hidden1` only, while the rnn with noise in both hidden layers and the ff do not reach it (at .26). Unlike the rnn, though, whose intrusions at matching are about half of the trials, and random, the axon network has 13% intrusions, mostly repeats of the previous intrusion (carryover), and they go down as its choice approaches matching (from 24% at `PFail` .2), while its `Mismatch` goes up slightly (from .11). Without dropout, the output of the ff is not quite clean (.05), as its outputs are graded.
+The backprop networks grade their choice toward matching (`In67` .67, dashed) only by making the output noisier (`Mismatch`, 1 - `MatchCos`, the cosine between the output and the closest output pattern): each point is a level of synaptic failure (axon, `PFail`), test dropout (ff, `TestDropout`) or test noise (rnn, `TestNoise`, in both hidden layers or in `Hidden1` only), from none at the left. Without noise, the backprop networks choose the majority nearly always (top left), while the axon network is flatter than matching (`In67` .58), and synaptic failure makes it sharper. The axon network reaches matching (`PFail` .4) with a `Mismatch` of .14, about the same as the rnn with noise in `Hidden1` only, while the rnn with noise in both hidden layers and the ff do not reach it (at .26). Unlike the rnn, though, whose intrusions at matching are about half of the trials, and random, the axon network has 13% intrusions, mostly repeats of the previous intrusion (carryover), and they go down as its choice approaches matching (from 29% without synaptic failure), while its `Mismatch` goes up slightly (from .07). Without dropout, the output of the ff is not quite clean (.05), as its outputs are graded.
 
 ```Goal
 ##
 mkdir tradeoff
 cd tradeoff
 ##
-pltTrade := lab.NewPlot(b).SetTitle("Grading vs. output noise").SetXLabel("Mismatch (1 - MatchCos)").SetYLabel("In67").SetLegendBottom(true).SetLegendLeft(true)
+pltTrade := lab.NewPlot(b).SetTitle("Grading vs. output noise").SetXLabel("Mismatch (1 - MatchCos)").SetYLabel("In67")
 tradeoff(pltTrade, jobsOf("conflict", "pfail"), "axon")
 tradeoff(pltTrade, jobsOf("conflict_ff", "dropout"), "ff")
 tradeoff(pltTrade, jobsOf("conflict_rnn", "noise_all"), "rnn")

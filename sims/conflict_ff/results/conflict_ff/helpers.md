@@ -52,13 +52,16 @@ func meanSEM(y tensor.Tensor, name string) {
 }
 
 // line adds a line of the mean of y (a row per point, with the runs in the
-// columns) against x, with standard error bars, labeled with the given
-// label, whose data are in the directory with that name (see meanSEM).
+// columns) against x, with a band of the standard error (mean +- SEM),
+// labeled with the given label, whose data are in the directory with that
+// name (see meanSEM).
 func line(plt *plot.Plot, x, y tensor.Tensor, label string) {
 	meanSEM(y, label)
 	# m, se := get(label + "/Mean"), get(label + "/SEM")
-	plots.NewPointLine(plt, plot.Data{plot.X: x, plot.Y: m}).AddLegend(label)
-	plots.NewYErrorBars(plt, plot.Data{plot.X: x, plot.Y: m, plot.High: se})
+	plots.NewPointLine(plt, plot.Data{plot.X: x, plot.Y: m}).AddLegend(label).Styler(func(s *plot.Style) {
+		s.Point.Size.Pt(1.5) // small, so that the band shows
+	})
+	plots.NewBand(plt, plot.Data{plot.X: x, plot.Y: m, plot.High: se})
 }
 
 // tradeoff adds a line of the mean In67 against the mean mismatch of the
